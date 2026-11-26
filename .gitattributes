@@ -1,0 +1,6 @@
+# Output of `npm run generate`. Committed so consumers can build without the
+# tree-sitter CLI; marked generated so GitHub collapses it in diffs and stats.
+src/parser.c linguist-generated
+src/grammar.json linguist-generated
+src/node-types.json linguist-generated
+src/tree_sitter/** linguist-generated

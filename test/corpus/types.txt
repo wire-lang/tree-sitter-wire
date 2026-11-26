@@ -1,0 +1,104 @@
+========================================
+Nested generic types
+========================================
+
+type T = Fifo<Stream<u<8>>, 4>;
+
+----------------------------------------
+
+(source_file
+  (type_item
+    (type_identifier)
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (generic_type
+              (type_identifier)
+              (type_arguments
+                (integer_literal)))))
+        (integer_literal)))))
+
+========================================
+Const arithmetic in widths
+========================================
+
+type A = u<clog2(N) + 1>;
+type B = u<(W)>;
+type C = u<{N << 1}>;
+
+----------------------------------------
+
+(source_file
+  (type_item
+    (type_identifier)
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (binary_expression
+          (call_expression
+            (identifier)
+            (arguments
+              (identifier)))
+          (integer_literal)))))
+  (type_item
+    (type_identifier)
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (parenthesized_expression
+          (identifier)))))
+  (type_item
+    (type_identifier)
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (const_block
+          (binary_expression
+            (identifier)
+            (integer_literal)))))))
+
+========================================
+Tuple, array, unit and flip types
+========================================
+
+type T = (u<8>, bool);
+type U = [s<4>; N * 2];
+type V = ();
+type W = flip Stream<T> @Sys;
+
+----------------------------------------
+
+(source_file
+  (type_item
+    (type_identifier)
+    (tuple_type
+      (generic_type
+        (type_identifier)
+        (type_arguments
+          (integer_literal)))
+      (type_identifier)))
+  (type_item
+    (type_identifier)
+    (array_type
+      (generic_type
+        (type_identifier)
+        (type_arguments
+          (integer_literal)))
+      (binary_expression
+        (identifier)
+        (integer_literal))))
+  (type_item
+    (type_identifier)
+    (unit_type))
+  (type_item
+    (type_identifier)
+    (domain_type
+      (flip_type
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (type_identifier))))
+      (type_identifier))))

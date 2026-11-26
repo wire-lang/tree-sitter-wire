@@ -1,0 +1,77 @@
+/// Doc comment.
+// <- comment.documentation
+use std::stream::{Stream, valid};
+// <- keyword.import
+//  ^ module
+//       ^ module
+//                ^ type
+//                      ^ punctuation.delimiter
+
+pub const WIDTH: uint = 0x20;
+// <- keyword.modifier
+//  ^ keyword
+//        ^ constant
+//               ^ type.builtin
+//                      ^ number
+
+pub domain Sys { clock: clk, reset: rst sync high, period: 40 }
+//         ^ type
+//               ^ keyword
+//                           ^ keyword
+//                                      ^ keyword
+//                                           ^ keyword
+//                                                 ^ property
+
+enum Op: u<2> { Add, Sub }
+//        ^ punctuation.bracket
+//              ^ constructor
+
+#[verilog("PLL")]
+// <- punctuation.special
+//^ attribute
+//        ^ string
+
+module Alu<const W: uint>(a: in u<W>, op: in Op) -> (y: out u<W>) @Sys {
+// <- keyword
+//     ^ type
+//               ^ constant
+//                        ^ variable.parameter
+//                           ^ keyword
+//                                                                ^ punctuation.special
+    y = match op {
+//      ^ keyword.conditional
+        Op::Add => a +% b,
+//      ^ type
+//          ^ constructor
+//              ^ operator
+//                   ^ operator
+        _ => a < b,
+//      ^ variable.builtin
+//             ^ operator
+    };
+    reg c: u<8> = dontcare;
+//  ^ keyword
+//                ^ constant.builtin
+    c.next = if en { c } else { true };
+//    ^ property
+//                              ^ boolean
+    let x = ctr.count.trunc::<8>() ++ Counter::<8>(en: btn) ++ log2(4);
+//                ^ property
+//                    ^ function.method.call
+//                                    ^ type
+//                                                 ^ variable.parameter
+//                                                               ^ function.call
+    assert x == 0, "msg\n";
+//  ^ keyword.debug
+//                     ^ string.escape
+    for i in 0..4 { stage; }
+//  ^ keyword.repeat
+//             ^ operator
+}
+
+fn clog2(n: uint) -> uint {
+// <- keyword.function
+// ^ function
+    return 0;
+//  ^ keyword.return
+}

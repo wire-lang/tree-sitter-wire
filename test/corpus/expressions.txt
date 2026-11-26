@@ -1,0 +1,161 @@
+========================================
+Cast binds tighter than addition
+========================================
+
+const X = a as u<8> + 1;
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (binary_expression
+      (cast_expression
+        (identifier)
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal))))
+      (integer_literal))))
+
+========================================
+Bit slice and concat
+========================================
+
+const X = a[7:0] ++ b[3] ++ 0b10;
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (binary_expression
+      (binary_expression
+        (index_expression
+          (identifier)
+          (integer_literal)
+          (integer_literal))
+        (index_expression
+          (identifier)
+          (integer_literal)))
+      (integer_literal))))
+
+========================================
+If block is not a struct literal
+========================================
+
+const X = if done {} else { Pixel { r: 1, g: 2 } };
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (if_expression
+      (identifier)
+      (block)
+      (else_clause
+        (block
+          (struct_expression
+            (type_identifier)
+            (field_initializer_list
+              (field_initializer
+                (field_identifier)
+                (integer_literal))
+              (field_initializer
+                (field_identifier)
+                (integer_literal)))))))))
+
+========================================
+Match on a bare identifier
+========================================
+
+const X = match state { Idle => 0, Op::Run => { 1 } };
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (match_expression
+      (identifier)
+      (match_block
+        (match_arm
+          (match_pattern
+            (identifier))
+          (integer_literal))
+        (match_arm
+          (match_pattern
+            (scoped_identifier
+              (identifier)
+              (identifier)))
+          (block
+            (integer_literal)))))))
+
+========================================
+Turbofish instance and method
+========================================
+
+const X = Counter::<8, Sys>(en: go).count.trunc::<4>();
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (call_expression
+      (generic_function
+        (field_expression
+          (field_expression
+            (call_expression
+              (generic_function
+                (identifier)
+                (type_arguments
+                  (integer_literal)
+                  (type_identifier)))
+              (arguments
+                (named_argument
+                  (identifier)
+                  (identifier))))
+            (field_identifier))
+          (field_identifier))
+        (type_arguments
+          (integer_literal)))
+      (arguments))))
+
+========================================
+Wrapping operators
+========================================
+
+const X = a +% b -% c *% d;
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (binary_expression
+      (binary_expression
+        (identifier)
+        (identifier))
+      (binary_expression
+        (identifier)
+        (identifier)))))
+
+========================================
+Strings with escapes
+========================================
+
+const X = "line\n\"quoted\"";
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (string_literal
+      (string_content)
+      (escape_sequence)
+      (escape_sequence)
+      (string_content)
+      (escape_sequence))))

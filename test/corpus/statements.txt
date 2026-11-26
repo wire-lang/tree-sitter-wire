@@ -1,0 +1,112 @@
+========================================
+Contextual keywords as identifiers
+========================================
+
+module M(sync: in bool, high: in clock) {
+    #[read(sync)]
+    mem m: [u<8>; 4];
+    let s = sync && high;
+}
+
+----------------------------------------
+
+(source_file
+  (module_item
+    (type_identifier)
+    (port_list
+      (port
+        (identifier)
+        (port_direction)
+        (type_identifier))
+      (port
+        (identifier)
+        (port_direction)
+        (type_identifier)))
+    (block
+      (attribute_item
+        (attribute
+          (identifier)
+          (arguments
+            (identifier))))
+      (mem_declaration
+        (identifier)
+        (array_type
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (integer_literal)))
+          (integer_literal)))
+      (let_declaration
+        (identifier)
+        (binary_expression
+          (identifier)
+          (identifier))))))
+
+========================================
+Registers, next and comb
+========================================
+
+module M() @Sys {
+    reg r: u<4> @Sys = 0;
+    comb {
+        let n: u<4>;
+        n = r;
+        r.next = n;
+    }
+}
+
+----------------------------------------
+
+(source_file
+  (module_item
+    (type_identifier)
+    (port_list)
+    (domain_annotation
+      (type_identifier))
+    (block
+      (reg_declaration
+        (identifier)
+        (domain_type
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (integer_literal)))
+          (type_identifier))
+        (integer_literal))
+      (expression_statement
+        (comb_block
+          (block
+            (let_declaration
+              (identifier)
+              (generic_type
+                (type_identifier)
+                (type_arguments
+                  (integer_literal))))
+            (assignment_statement
+              (identifier)
+              (identifier))
+            (assignment_statement
+              (field_expression
+                (identifier)
+                (field_identifier))
+              (identifier))))))))
+
+========================================
+Comments
+========================================
+
+/// doc
+// line
+/* block */
+const A = 1; // trailing
+
+----------------------------------------
+
+(source_file
+  (doc_comment)
+  (line_comment)
+  (block_comment)
+  (const_item
+    (identifier)
+    (integer_literal))
+  (line_comment))
