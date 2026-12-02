@@ -1,41 +1,54 @@
-/// A small demo that exercises most of the syntax.
-use std::stream::{Stream, Valid};
+// A small demo that exercises most of the syntax.
+use std::stream::{Stream, valid};
 use std::cdc::*;
+use std::fsm::Mealy;
 use std::math::clog2 as log2;
 
+/// The system domain: synchronous, active-high reset.
 pub domain Sys { clock: clk, reset: rst sync high }
-domain Pix { clock: pclk, reset: prst async low, period: 40 }
+domain Pix { clock: pclk, reset: prst_n low async, period_ps: 40_000 }
+domain Free { clock: fclk, reset: none }
 
+/// Data path width.
 const WIDTH: uint = 32;
 type Word = u<WIDTH>;
 type Wide = u<WIDTH + 1>;
-type Shifted = u<{WIDTH << 1}>;
+type Shifted = u<{ WIDTH << 1 }>;
+type Step = fn(u<8>, bool) -> (u<8>, bool);
 
-/* Plain old data */
+/* Plain old data. /* Block comments nest. */ */
 struct Pixel { r: u<8>, g: u<8>, b: u<8> }
 
 struct Pair<T> {
-    #[packed]
+    /// The element that arrived first.
     first: T,
     second: T,
 }
 
-enum Op: u<2> { Add, Sub, And = 3, Or }
+enum Op: u<2> { Add, Sub, And = 2, Or }
 
 enum Instr {
     Alu { op: Op, rd: u<5>, rs1: u<5>, rs2: u<5> },
     Imm(u<5>, s<12>),
+    /// No operation.
     Nop,
 }
 
-interface Stream<T> {
+interface Handshake<T> {
     valid: out bool,
     ready: in bool,
     data: out T,
 }
 
-#[verilog("PLLE2_BASE")]
-extern module Pll(clk_in: in clock) -> (clk_out: out clock, locked: out bool);
+type Sink = flip Handshake<u<8>>;
+
+#[name("PLLE2_BASE"), params(CLKFBOUT_MULT = 10, CLKOUT0_DIVIDE = 40)]
+extern module Pll(
+    #[name("CLKIN1")] clk_in: in clock @Sys,
+) -> (
+    #[name("CLKOUT0")] clk_out: out clock @Pix,
+    #[name("LOCKED")] locked: out bool,
+);
 
 module Alu<const W: uint = 8>(a: in u<W>, b: in u<W>, op: in Op) -> (y: out u<W>) {
     y = match op {
@@ -59,7 +72,7 @@ module Decoder(raw: in u<32>) -> (instr: out Instr) {
     instr = match raw[6:0] {
         0b0110011 => Instr::Alu {
             op: Op::Add,
-            rd: raw[11:7] as u<5>,
+            rd: raw[11:7],
             rs1: raw[19:15],
             rs2: raw[24:20],
         },
@@ -69,11 +82,12 @@ module Decoder(raw: in u<32>) -> (instr: out Instr) {
 }
 
 module Fifo<T, const DEPTH: uint, domain D>(
-    input: in flip Stream<T> @D,
+    /// Words to store.
+    input: in Handshake<T> @D,
 ) -> (
-    output: out Stream<T> @D,
+    output: out Handshake<T> @D,
 ) @D {
-    #[read(sync), rdw(old)]
+    #[read(sync), read_during_write(old)]
     mem ram: [T; DEPTH];
     reg head: u<log2(DEPTH)> = 0;
     reg tail: u<log2(DEPTH)> = 0;
@@ -95,30 +109,54 @@ module Fifo<T, const DEPTH: uint, domain D>(
     }
 }
 
-module Top(btn: in bool @Sys, rgb: in Pixel) -> (leds: out u<8>) @Sys {
+//// Top level
+
+#[top]
+module Top(btn: in bool @Sys, rx: in Handshake<u<8>> @Sys) -> (
+    leds: out u<8>,
+    tx: out Handshake<u<8>>,
+) @Sys {
+    /// A lookup table.
+    mem gamma: [u<8>; 4] = [0, 64, 128, 0xFF];
     let ctr = Counter::<8, Sys>(en: btn);
-    let lanes = [0; 4];
-    let wide = ctr.count ++ 0b0000 ++ 0x0;
+    let wide = ctr.count ++ 0b0000 ++ 0o17;
     let (lo, hi) = (wide[3:0], wide[11:4]);
+    let lanes: [bool; 4];
     for i in 0..4 {
         lanes[i] = ctr.count[i];
     }
-    let fifo = Fifo::<Pixel, 16, Sys>();
-    fifo.input <> rgb_stream;
-    leds = ctr.count.trunc::<8>() | dontcare;
+    let blink = Mealy::<_, _, _, toggle, false>(x: btn);
+    #[name("probe")]
+    let unused: u<8> = dontcare;
+    let fifo = Fifo::<u<8>, 16, Sys>(input: rx);
+    tx <> fifo.output;
+    leds = gamma.read(lo[1:0]) ^ hi.trunc::<8>();
+    cover blink;
+}
+
+#[test(cycles = 300, reset_cycles = 2)]
+module counter_wraps() {
+    let en: bool = std::test::stimuli([true; 300]);
+    let dut = Counter::<8, Sys>(en: en);
+    assert dut.wrap == (past::<1>(dut.count) == 254), "wraps after \"255\"\n";
 }
 
 pipeline mul_add(a: u<16>, b: u<16>, c: u<32>) -> u<33> latency 2 @Sys {
     let p = a * b;
-  stage;
+    stage;
     let s = p + c;
-  stage;
+    stage;
     s
 }
 
-fn clog2(n: uint) -> uint {
-    if n <= 1 { return 0; }
-    1 + clog2((n + 1) / 2)
+/// Applies `f` twice.
+fn twice(const f: fn(u<8>) -> u<8>, x: u<8>) -> u<8> {
+    f(f(x))
+}
+
+fn toggle(state: bool, press: bool) -> (bool, bool) {
+    let next = state ^ press;
+    (next, next)
 }
 
 fn pick(x: Instr) -> u<5> {
@@ -133,6 +171,6 @@ fn classify(v: s<8>) -> u<2> {
     match v {
         -128..=-1 => 0,
         0 => 1,
-        1..=127 | 0x7f => 2,
+        1..=0x7f => 2,
     }
 }

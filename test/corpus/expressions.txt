@@ -159,3 +159,256 @@ const X = "line\n\"quoted\"";
       (escape_sequence)
       (string_content)
       (escape_sequence))))
+
+========================================
+Struct literals never start in conditions
+========================================
+
+module M() {
+    if s { y = 1; }
+    if s == (S { a: 1 }) { y = 2; }
+    if f(S {}) {}
+    match s { _ => {} }
+    let p = S { a: 1 };
+}
+
+----------------------------------------
+
+(source_file
+  (module_item
+    (type_identifier)
+    (port_list)
+    (block
+      (expression_statement
+        (if_expression
+          (identifier)
+          (block
+            (assignment_statement
+              (identifier)
+              (integer_literal)))))
+      (expression_statement
+        (if_expression
+          (binary_expression
+            (identifier)
+            (parenthesized_expression
+              (struct_expression
+                (type_identifier)
+                (field_initializer_list
+                  (field_initializer
+                    (field_identifier)
+                    (integer_literal))))))
+          (block
+            (assignment_statement
+              (identifier)
+              (integer_literal)))))
+      (expression_statement
+        (if_expression
+          (call_expression
+            (identifier)
+            (arguments
+              (struct_expression
+                (type_identifier)
+                (field_initializer_list))))
+          (block)))
+      (expression_statement
+        (match_expression
+          (identifier)
+          (match_block
+            (match_arm
+              (match_pattern
+                (wildcard_pattern))
+              (block)))))
+      (let_declaration
+        (identifier)
+        (struct_expression
+          (type_identifier)
+          (field_initializer_list
+            (field_initializer
+              (field_identifier)
+              (integer_literal))))))))
+
+========================================
+Turbofish on any expression
+========================================
+
+const X = x.trunc::<4>() ++ (a)::<4> ++ f::<u<8>>(x) ++ pkg::Delay::<_, 2>(d);
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (binary_expression
+      (binary_expression
+        (binary_expression
+          (call_expression
+            (generic_function
+              (field_expression
+                (identifier)
+                (field_identifier))
+              (type_arguments
+                (integer_literal)))
+            (arguments))
+          (generic_function
+            (parenthesized_expression
+              (identifier))
+            (type_arguments
+              (integer_literal))))
+        (call_expression
+          (generic_function
+            (identifier)
+            (type_arguments
+              (generic_type
+                (type_identifier)
+                (type_arguments
+                  (integer_literal)))))
+          (arguments
+            (identifier))))
+      (call_expression
+        (generic_function
+          (scoped_identifier
+            (identifier)
+            (identifier))
+          (type_arguments
+            (inferred_argument)
+            (integer_literal)))
+        (arguments
+          (identifier))))))
+
+========================================
+Unary binds tighter than as, as tighter than multiplication
+========================================
+
+const X = -a as u<4> * b as u<4> + c;
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (binary_expression
+      (binary_expression
+        (cast_expression
+          (unary_expression
+            (identifier))
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (integer_literal))))
+        (cast_expression
+          (identifier)
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (integer_literal)))))
+      (identifier))))
+
+========================================
+Shifts, comparisons and logic
+========================================
+
+const X = a >> 2 >= b && c << 1 < d || !e;
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (binary_expression
+      (binary_expression
+        (binary_expression
+          (binary_expression
+            (identifier)
+            (integer_literal))
+          (identifier))
+        (binary_expression
+          (binary_expression
+            (identifier)
+            (integer_literal))
+          (identifier)))
+      (unary_expression
+        (identifier)))))
+
+========================================
+Postfix binds tightest
+========================================
+
+const X = !a.b[1](x).0;
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (unary_expression
+      (field_expression
+        (call_expression
+          (index_expression
+            (field_expression
+              (identifier)
+              (field_identifier))
+            (integer_literal))
+          (arguments
+            (identifier)))
+        (integer_literal)))))
+
+========================================
+A closing angle bracket is never a shift
+========================================
+
+const X = Foo::<u<8>>(a)>>1;
+const Y = x as u<8>> 2;
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (binary_expression
+      (call_expression
+        (generic_function
+          (identifier)
+          (type_arguments
+            (generic_type
+              (type_identifier)
+              (type_arguments
+                (integer_literal)))))
+        (arguments
+          (identifier)))
+      (integer_literal)))
+  (const_item
+    (identifier)
+    (binary_expression
+      (cast_expression
+        (identifier)
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal))))
+      (integer_literal))))
+
+========================================
+Unit, tuple and array expressions
+========================================
+
+const X = ((), (a,), (a, b), [], [1, 2,], [0; 4]);
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (tuple_expression
+      (unit_expression)
+      (tuple_expression
+        (identifier))
+      (tuple_expression
+        (identifier)
+        (identifier))
+      (array_expression)
+      (array_expression
+        (integer_literal)
+        (integer_literal))
+      (array_expression
+        (integer_literal)
+        (integer_literal)))))

@@ -102,3 +102,186 @@ type W = flip Stream<T> @Sys;
           (type_arguments
             (type_identifier))))
       (type_identifier))))
+
+========================================
+Function types
+========================================
+
+type A = fn(u<8>, bool) -> (u<8>, bool);
+type B = fn();
+type C = fn(u<8>) -> u<8> @D;
+
+----------------------------------------
+
+(source_file
+  (type_item
+    (type_identifier)
+    (function_type
+      (parameters
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal)))
+        (type_identifier))
+      (tuple_type
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal)))
+        (type_identifier))))
+  (type_item
+    (type_identifier)
+    (function_type
+      (parameters)))
+  (type_item
+    (type_identifier)
+    (function_type
+      (parameters
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal))))
+      (domain_type
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal)))
+        (type_identifier)))))
+
+========================================
+Parenthesized types
+========================================
+
+type P = (u<8>);
+type Q = (fn(u<8>) -> u<8>) @D;
+
+----------------------------------------
+
+(source_file
+  (type_item
+    (type_identifier)
+    (parenthesized_type
+      (generic_type
+        (type_identifier)
+        (type_arguments
+          (integer_literal)))))
+  (type_item
+    (type_identifier)
+    (domain_type
+      (parenthesized_type
+        (function_type
+          (parameters
+            (generic_type
+              (type_identifier)
+              (type_arguments
+                (integer_literal))))
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (integer_literal)))))
+      (type_identifier))))
+
+========================================
+Inferred generic arguments
+========================================
+
+type T = Mealy<_, _, step, State::Idle>;
+
+----------------------------------------
+
+(source_file
+  (type_item
+    (type_identifier)
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (inferred_argument)
+        (inferred_argument)
+        (type_identifier)
+        (scoped_type_identifier
+          (identifier)
+          (type_identifier))))))
+
+========================================
+Types and const expressions in generic arguments
+========================================
+
+type E = Foo<(u<8>, bool), (W), [bool; 2], (), W, W + 1, -1, "s", a.b, N as uint, u<8> @D>;
+
+----------------------------------------
+
+(source_file
+  (type_item
+    (type_identifier)
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (tuple_type
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (integer_literal)))
+          (type_identifier))
+        (parenthesized_expression
+          (identifier))
+        (array_type
+          (type_identifier)
+          (integer_literal))
+        (unit_type)
+        (type_identifier)
+        (binary_expression
+          (identifier)
+          (integer_literal))
+        (unary_expression
+          (integer_literal))
+        (string_literal
+          (string_content))
+        (field_expression
+          (identifier)
+          (field_identifier))
+        (cast_expression
+          (identifier)
+          (type_identifier))
+        (domain_type
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (integer_literal)))
+          (type_identifier))))))
+
+========================================
+Block-like const arguments
+========================================
+
+type T = u<if N > 4 { 8 } else { 4 }>;
+type U = u<{ let w = 2; w * 2 }>;
+
+----------------------------------------
+
+(source_file
+  (type_item
+    (type_identifier)
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (if_expression
+          (binary_expression
+            (identifier)
+            (integer_literal))
+          (block
+            (integer_literal))
+          (else_clause
+            (block
+              (integer_literal)))))))
+  (type_item
+    (type_identifier)
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (const_block
+          (let_declaration
+            (identifier)
+            (integer_literal))
+          (binary_expression
+            (identifier)
+            (integer_literal)))))))

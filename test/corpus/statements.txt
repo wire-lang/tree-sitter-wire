@@ -73,23 +73,22 @@ module M() @Sys {
               (integer_literal)))
           (type_identifier))
         (integer_literal))
-      (expression_statement
-        (comb_block
-          (block
-            (let_declaration
+      (comb_block
+        (block
+          (let_declaration
+            (identifier)
+            (generic_type
+              (type_identifier)
+              (type_arguments
+                (integer_literal))))
+          (assignment_statement
+            (identifier)
+            (identifier))
+          (assignment_statement
+            (field_expression
               (identifier)
-              (generic_type
-                (type_identifier)
-                (type_arguments
-                  (integer_literal))))
-            (assignment_statement
-              (identifier)
-              (identifier))
-            (assignment_statement
-              (field_expression
-                (identifier)
-                (field_identifier))
-              (identifier))))))))
+              (field_identifier))
+            (identifier)))))))
 
 ========================================
 Comments
@@ -110,3 +109,285 @@ const A = 1; // trailing
     (identifier)
     (integer_literal))
   (line_comment))
+
+========================================
+Memory initializers
+========================================
+
+module M() {
+    mem m: [u<8>; 4] @Fast = [1, 2, 3, 4];
+    #[read(async)]
+    mem n: [u<8>; 2] = TABLE;
+}
+
+----------------------------------------
+
+(source_file
+  (module_item
+    (type_identifier)
+    (port_list)
+    (block
+      (mem_declaration
+        (identifier)
+        (domain_type
+          (array_type
+            (generic_type
+              (type_identifier)
+              (type_arguments
+                (integer_literal)))
+            (integer_literal))
+          (type_identifier))
+        (array_expression
+          (integer_literal)
+          (integer_literal)
+          (integer_literal)
+          (integer_literal)))
+      (attribute_item
+        (attribute
+          (identifier)
+          (arguments
+            (identifier))))
+      (mem_declaration
+        (identifier)
+        (array_type
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (integer_literal)))
+          (integer_literal))
+        (identifier)))))
+
+========================================
+For loops
+========================================
+
+module M() {
+    for i in 0..N { a[i] = i; }
+    for _ in 0..=N - 1 {}
+    for j in s.lo..f(s) {}
+}
+
+----------------------------------------
+
+(source_file
+  (module_item
+    (type_identifier)
+    (port_list)
+    (block
+      (for_statement
+        (identifier)
+        (range_expression
+          (integer_literal)
+          (identifier))
+        (block
+          (assignment_statement
+            (index_expression
+              (identifier)
+              (identifier))
+            (identifier))))
+      (for_statement
+        (wildcard_pattern)
+        (range_expression
+          (integer_literal)
+          (binary_expression
+            (identifier)
+            (integer_literal)))
+        (block))
+      (for_statement
+        (identifier)
+        (range_expression
+          (field_expression
+            (identifier)
+            (field_identifier))
+          (call_expression
+            (identifier)
+            (arguments
+              (identifier))))
+        (block)))))
+
+========================================
+Block-like statements need no semicolon
+========================================
+
+module M() {
+    if c { a = 1; } -x;
+    comb {} (b);
+    match s { _ => {} };
+    { a = 2; }
+}
+
+----------------------------------------
+
+(source_file
+  (module_item
+    (type_identifier)
+    (port_list)
+    (block
+      (expression_statement
+        (if_expression
+          (identifier)
+          (block
+            (assignment_statement
+              (identifier)
+              (integer_literal)))))
+      (expression_statement
+        (unary_expression
+          (identifier)))
+      (expression_statement
+        (comb_block
+          (block)))
+      (expression_statement
+        (parenthesized_expression
+          (identifier)))
+      (expression_statement
+        (match_expression
+          (identifier)
+          (match_block
+            (match_arm
+              (match_pattern
+                (wildcard_pattern))
+              (block)))))
+      (block
+        (assignment_statement
+          (identifier)
+          (integer_literal))))))
+
+========================================
+A trailing block-like expression is the value
+========================================
+
+fn f(c: bool) -> u<8> {
+    let a = 1;
+    if c { a } else { 2 }
+}
+
+----------------------------------------
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type_identifier)))
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (integer_literal)))
+    (block
+      (let_declaration
+        (identifier)
+        (integer_literal))
+      (if_expression
+        (identifier)
+        (block
+          (identifier))
+        (else_clause
+          (block
+            (integer_literal)))))))
+
+========================================
+Assertions, connections, stages and returns
+========================================
+
+pipeline p(a: u<8>) -> u<8> latency 1 {
+    assert a > 0, "positive";
+    assume a < 9;
+    cover a == 3;
+    fifo.input <> upstream;
+    stage;
+    return a;
+}
+
+----------------------------------------
+
+(source_file
+  (pipeline_item
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal)))))
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (integer_literal)))
+    (integer_literal)
+    (block
+      (assertion_statement
+        (binary_expression
+          (identifier)
+          (integer_literal))
+        (string_literal
+          (string_content)))
+      (assertion_statement
+        (binary_expression
+          (identifier)
+          (integer_literal)))
+      (assertion_statement
+        (binary_expression
+          (identifier)
+          (integer_literal)))
+      (connect_statement
+        (field_expression
+          (identifier)
+          (field_identifier))
+        (identifier))
+      (stage_statement)
+      (return_statement
+        (identifier)))))
+
+========================================
+Contextual keywords as names
+========================================
+
+module M(reset: in bool, clock: in clock, in: in u<8>, none: in bool) -> (out: out bool) {
+    let high = reset && none;
+    for in in 0..2 {}
+}
+
+----------------------------------------
+
+(source_file
+  (module_item
+    (type_identifier)
+    (port_list
+      (port
+        (identifier)
+        (port_direction)
+        (type_identifier))
+      (port
+        (identifier)
+        (port_direction)
+        (type_identifier))
+      (port
+        (identifier)
+        (port_direction)
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal))))
+      (port
+        (identifier)
+        (port_direction)
+        (type_identifier)))
+    (port_list
+      (port
+        (identifier)
+        (port_direction)
+        (type_identifier)))
+    (block
+      (let_declaration
+        (identifier)
+        (binary_expression
+          (identifier)
+          (identifier)))
+      (for_statement
+        (identifier)
+        (range_expression
+          (integer_literal)
+          (integer_literal))
+        (block)))))

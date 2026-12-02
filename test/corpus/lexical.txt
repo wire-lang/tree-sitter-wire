@@ -1,0 +1,106 @@
+========================================
+Nested block comments
+========================================
+
+/* a /* b */ c */
+const A = 1; /**/ /*/**/*/
+
+----------------------------------------
+
+(source_file
+  (block_comment)
+  (const_item
+    (identifier)
+    (integer_literal))
+  (block_comment)
+  (block_comment))
+
+========================================
+Doc comments and rule lines
+========================================
+
+/// Doc.
+//// Rule.
+///
+//
+const A = 1;
+
+----------------------------------------
+
+(source_file
+  (doc_comment)
+  (line_comment)
+  (doc_comment)
+  (line_comment)
+  (const_item
+    (identifier)
+    (integer_literal)))
+
+========================================
+String escapes
+========================================
+
+const S = "\n\r\t\0\\\"\'\x41\x7F\u{1F600}\u{0}";
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (string_literal
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence))))
+
+========================================
+Integer literals
+========================================
+
+const A = 1_000 + 0x_FF + 0o17 + 0b1010_1010;
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (binary_expression
+      (binary_expression
+        (binary_expression
+          (integer_literal)
+          (integer_literal))
+        (integer_literal))
+      (integer_literal))))
+
+========================================
+Comment markers inside strings
+========================================
+
+const A = "/* not a comment */";
+const B = "// nor this";
+const C = "a\n /* x";
+
+----------------------------------------
+
+(source_file
+  (const_item
+    (identifier)
+    (string_literal
+      (string_content)))
+  (const_item
+    (identifier)
+    (string_literal
+      (string_content)))
+  (const_item
+    (identifier)
+    (string_literal
+      (string_content)
+      (escape_sequence)
+      (string_content))))

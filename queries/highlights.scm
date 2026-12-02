@@ -1,27 +1,29 @@
 ; Patterns are written so that no two capture the same node, using predicates
 ; where they would otherwise overlap. That keeps the result independent of
 ; whether a highlighter lets the first or the last matching pattern win. The
-; one exception is field access vs. method calls; see "Functions".
+; one exception is field access versus method calls, under Functions.
 ;
-; Only predicates the tree-sitter core understands are used (match?, any-of?
-; and their negations); editor-specific ones like has-ancestor? are avoided.
+; Only predicates the tree-sitter core understands are used: match?, any-of?
+; and their negations. Editor-specific ones like has-ancestor? are avoided.
 
-; ───────────────────────────── Comments ─────────────────────────────
+; -------- Comments
 
 (line_comment) @comment
 (block_comment) @comment
 (doc_comment) @comment.documentation
 
-; ───────────────────────────── Literals ─────────────────────────────
+; -------- Literals
 
 (integer_literal) @number
+(bit_pattern) @number
 (boolean_literal) @boolean
 (string_literal) @string
 (escape_sequence) @string.escape
 (dontcare) @constant.builtin
 (wildcard_pattern) @variable.builtin
+(inferred_argument) @variable.builtin
 
-; ────────────────────────────── Types ───────────────────────────────
+; -------- Types
 
 ((type_identifier) @type.builtin
   (#any-of? @type.builtin "bool" "u" "s" "Index" "clock" "reset" "int" "uint" "str"))
@@ -29,7 +31,7 @@
 ((type_identifier) @type
   (#not-any-of? @type "bool" "u" "s" "Index" "clock" "reset" "int" "uint" "str"))
 
-; ──────────────────────── Identifiers by shape ───────────────────────
+; -------- Identifiers by shape
 ;
 ; Every `identifier` pattern below is guarded by exactly one of three
 ; mutually exclusive shapes: ALL_CAPS, Capitalized, or lowercase.
@@ -112,7 +114,7 @@
      name: (identifier) @module))
   (#match? @module "^[a-z_]"))
 
-; ───────────────────────────── Functions ─────────────────────────────
+; -------- Functions
 
 ((function_item
    name: (identifier) @function)
@@ -150,7 +152,7 @@
   function: (field_expression
     field: (field_identifier) @function.method.call))
 
-; ──────────────────────── Parameters and fields ─────────────────────
+; -------- Parameters and fields
 
 ((parameter
    name: (identifier) @variable.parameter)
@@ -176,7 +178,7 @@
 (domain_property
   name: (field_identifier) @property)
 
-; ───────────────────────────── Attributes ────────────────────────────
+; -------- Attributes
 
 ((attribute
    name: (identifier) @attribute)
@@ -186,7 +188,7 @@
   name: (scoped_identifier
     name: (identifier) @attribute))
 
-; ────────────────────────────── Keywords ─────────────────────────────
+; -------- Keywords
 
 (visibility) @keyword.modifier
 
@@ -213,6 +215,7 @@
   "async"
   "high"
   "low"
+  "none"
   "in"
   "out"
   "inout"
@@ -236,7 +239,7 @@
   "cover"
 ] @keyword.debug
 
-; ──────────────────────────── Operators ──────────────────────────────
+; -------- Operators
 
 [
   "="
@@ -273,7 +276,7 @@
 (type_parameters ["<" ">"] @punctuation.bracket)
 (binary_expression operator: ["<" ">"] @operator)
 
-; ─────────────────────────── Punctuation ─────────────────────────────
+; -------- Punctuation
 
 [
   "("

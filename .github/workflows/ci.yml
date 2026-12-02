@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Catches the compiler's syntax moving ahead of the grammar.
+  schedule:
+    - cron: "23 5 * * *"
 
 permissions:
   contents: read
@@ -36,3 +39,47 @@ jobs:
 
       - name: Parse examples
         run: npx tree-sitter parse --quiet examples/*.wire
+
+  # The grammar parses every file the compiler parses: the compiler's golden
+  # corpus, standard library and examples, and every source its unit tests
+  # parse, which `WIRE_SNIPPETS` collects.
+  compiler-corpus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: tree-sitter-wire
+
+      - uses: actions/checkout@v7
+        with:
+          repository: wire-lang/wire
+          path: wire
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: tree-sitter-wire/package-lock.json
+
+      - run: npm ci
+        working-directory: tree-sitter-wire
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: wire
+
+      # The compiler's own CI reports its failing tests. Here they only
+      # mean fewer sources to parse.
+      - name: Collect the sources the compiler's unit tests parse
+        working-directory: wire
+        continue-on-error: true
+        run: WIRE_SNIPPETS="$RUNNER_TEMP/snippets" cargo test --no-fail-fast
+
+      - name: Parse the compiler's corpus with the grammar
+        working-directory: wire
+        run: >
+          WIRE_SNIPPETS="$RUNNER_TEMP/snippets"
+          WIRE_TREE_SITTER="$GITHUB_WORKSPACE/tree-sitter-wire"
+          cargo test tree_sitter_parses_the_corpus -- --ignored

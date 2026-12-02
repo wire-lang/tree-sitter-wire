@@ -1,0 +1,394 @@
+========================================
+Attribute arguments
+========================================
+
+#[test(cycles = 300, reset_cycles = 0)]
+#[name("PLLE2_BASE"), params(MULT = 10, MODE = "fast"), sim(Model::<8>)]
+#[top]
+module T() {}
+
+----------------------------------------
+
+(source_file
+  (attribute_item
+    (attribute
+      (identifier)
+      (arguments
+        (named_argument
+          (identifier)
+          (integer_literal))
+        (named_argument
+          (identifier)
+          (integer_literal)))))
+  (attribute_item
+    (attribute
+      (identifier)
+      (arguments
+        (string_literal
+          (string_content))))
+    (attribute
+      (identifier)
+      (arguments
+        (named_argument
+          (identifier)
+          (integer_literal))
+        (named_argument
+          (identifier)
+          (string_literal
+            (string_content)))))
+    (attribute
+      (identifier)
+      (arguments
+        (generic_function
+          (identifier)
+          (type_arguments
+            (integer_literal))))))
+  (attribute_item
+    (attribute
+      (identifier)))
+  (module_item
+    (type_identifier)
+    (port_list)
+    (block)))
+
+========================================
+Domains with reset settings
+========================================
+
+domain A { clock: clk, reset: none }
+pub domain B { clock: clk, reset: rst sync high, period: 40 }
+domain C { clock: clk, reset: rst_n low async }
+domain D { reset: rst }
+
+----------------------------------------
+
+(source_file
+  (domain_item
+    (type_identifier)
+    (domain_body
+      (clock_field
+        (identifier))
+      (reset_field)))
+  (domain_item
+    (visibility)
+    (type_identifier)
+    (domain_body
+      (clock_field
+        (identifier))
+      (reset_field
+        (identifier)
+        (reset_kind)
+        (reset_polarity))
+      (domain_property
+        (field_identifier)
+        (integer_literal))))
+  (domain_item
+    (type_identifier)
+    (domain_body
+      (clock_field
+        (identifier))
+      (reset_field
+        (identifier)
+        (reset_polarity)
+        (reset_kind))))
+  (domain_item
+    (type_identifier)
+    (domain_body
+      (reset_field
+        (identifier)))))
+
+========================================
+Attributes on ports and fields
+========================================
+
+extern module Ip(#[name("A")] a: in bool) -> (#[x] #[y(1)] b: out bool) @D;
+interface I { #[name("x")] v: out bool, d: in u<8>, }
+struct S { #[packed] a: u<8> }
+
+----------------------------------------
+
+(source_file
+  (extern_module_item
+    (type_identifier)
+    (port_list
+      (attribute_item
+        (attribute
+          (identifier)
+          (arguments
+            (string_literal
+              (string_content)))))
+      (port
+        (identifier)
+        (port_direction)
+        (type_identifier)))
+    (port_list
+      (attribute_item
+        (attribute
+          (identifier)))
+      (attribute_item
+        (attribute
+          (identifier)
+          (arguments
+            (integer_literal))))
+      (port
+        (identifier)
+        (port_direction)
+        (type_identifier)))
+    (domain_annotation
+      (type_identifier)))
+  (interface_item
+    (type_identifier)
+    (port_block
+      (attribute_item
+        (attribute
+          (identifier)
+          (arguments
+            (string_literal
+              (string_content)))))
+      (port
+        (identifier)
+        (port_direction)
+        (type_identifier))
+      (port
+        (identifier)
+        (port_direction)
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal))))))
+  (struct_item
+    (type_identifier)
+    (field_declaration_list
+      (attribute_item
+        (attribute
+          (identifier)))
+      (field_declaration
+        (field_identifier)
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal)))))))
+
+========================================
+Generic parameters with defaults
+========================================
+
+module M<T = u<8>, const W: uint = 2 * 4, const K: int = -2, domain D>(a: in T @D) -> (y: out u<W> @D) @D {}
+
+----------------------------------------
+
+(source_file
+  (module_item
+    (type_identifier)
+    (type_parameters
+      (type_parameter
+        (type_identifier)
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal))))
+      (const_parameter
+        (identifier)
+        (type_identifier)
+        (binary_expression
+          (integer_literal)
+          (integer_literal)))
+      (const_parameter
+        (identifier)
+        (type_identifier)
+        (unary_expression
+          (integer_literal)))
+      (domain_parameter
+        (type_identifier)))
+    (port_list
+      (port
+        (identifier)
+        (port_direction)
+        (domain_type
+          (type_identifier)
+          (type_identifier))))
+    (port_list
+      (port
+        (identifier)
+        (port_direction)
+        (domain_type
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (type_identifier)))
+          (type_identifier))))
+    (domain_annotation
+      (type_identifier))
+    (block)))
+
+========================================
+Pipeline latency is a condition
+========================================
+
+pipeline p(a: u<8>) -> u<8> latency N - 1 @Sys { a }
+pipeline q(a: u<8>) -> u<8> latency N { a }
+
+----------------------------------------
+
+(source_file
+  (pipeline_item
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal)))))
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (integer_literal)))
+    (binary_expression
+      (identifier)
+      (integer_literal))
+    (domain_annotation
+      (type_identifier))
+    (block
+      (identifier)))
+  (pipeline_item
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal)))))
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (integer_literal)))
+    (identifier)
+    (block
+      (identifier))))
+
+========================================
+Function types in parameters
+========================================
+
+fn apply(const f: fn(u<8>) -> u<8>, x: u<8>) -> u<8> { f(x) }
+
+----------------------------------------
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (function_type
+          (parameters
+            (generic_type
+              (type_identifier)
+              (type_arguments
+                (integer_literal))))
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (integer_literal)))))
+      (parameter
+        (identifier)
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (integer_literal)))))
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (integer_literal)))
+    (block
+      (call_expression
+        (identifier)
+        (arguments
+          (identifier))))))
+
+========================================
+Use declarations
+========================================
+
+use std::stream::{Stream, valid};
+use std::cdc::*;
+pub use std::math::clog2 as log2;
+
+----------------------------------------
+
+(source_file
+  (use_declaration
+    (scoped_use_list
+      (scoped_identifier
+        (identifier)
+        (identifier))
+      (use_list
+        (identifier)
+        (identifier))))
+  (use_declaration
+    (use_wildcard
+      (scoped_identifier
+        (identifier)
+        (identifier))))
+  (use_declaration
+    (visibility)
+    (use_as_clause
+      (scoped_identifier
+        (scoped_identifier
+          (identifier)
+          (identifier))
+        (identifier))
+      (identifier))))
+
+========================================
+Enums
+========================================
+
+enum Op: u<2> { Add, Sub = 2 }
+enum Instr { Alu { op: Op, rd: u<5> }, Imm(u<5>, s<12>), Nop }
+
+----------------------------------------
+
+(source_file
+  (enum_item
+    (type_identifier)
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (integer_literal)))
+    (enum_variant_list
+      (enum_variant
+        (identifier))
+      (enum_variant
+        (identifier)
+        (integer_literal))))
+  (enum_item
+    (type_identifier)
+    (enum_variant_list
+      (enum_variant
+        (identifier)
+        (field_declaration_list
+          (field_declaration
+            (field_identifier)
+            (type_identifier))
+          (field_declaration
+            (field_identifier)
+            (generic_type
+              (type_identifier)
+              (type_arguments
+                (integer_literal))))))
+      (enum_variant
+        (identifier)
+        (ordered_field_declaration_list
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (integer_literal)))
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (integer_literal)))))
+      (enum_variant
+        (identifier)))))
