@@ -207,6 +207,7 @@ const conditionAtoms = ($) => [
  */
 const constArgumentAtoms = ($) => [
   $.parenthesized_expression,
+  $.struct_expression,
   alias($.block, $.const_block),
   $.comb_block,
   $.if_expression,

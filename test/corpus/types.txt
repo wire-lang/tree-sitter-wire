@@ -285,3 +285,28 @@ type U = u<{ let w = 2; w * 2 }>;
           (binary_expression
             (identifier)
             (integer_literal)))))))
+
+========================================
+Struct literal const arguments
+========================================
+
+type T = Hold<P { a: 3, b: true }, 2>;
+
+----------------------------------------
+
+(source_file
+  (type_item
+    (type_identifier)
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (struct_expression
+          (type_identifier)
+          (field_initializer_list
+            (field_initializer
+              (field_identifier)
+              (integer_literal))
+            (field_initializer
+              (field_identifier)
+              (boolean_literal))))
+        (integer_literal)))))

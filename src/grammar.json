@@ -5243,6 +5243,10 @@
           "name": "parenthesized_expression"
         },
         {
+          "type": "SYMBOL",
+          "name": "struct_expression"
+        },
+        {
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
@@ -5362,6 +5366,10 @@
         {
           "type": "SYMBOL",
           "name": "parenthesized_expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "struct_expression"
         },
         {
           "type": "ALIAS",
@@ -5650,6 +5658,10 @@
                 {
                   "type": "SYMBOL",
                   "name": "parenthesized_expression"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "struct_expression"
                 },
                 {
                   "type": "ALIAS",
